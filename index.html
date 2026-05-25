@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Snake Game - Box Obstacle Edition</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #1a252f;
+      color: #fff;
+      text-align: center;
+      margin: 0;
+      padding: 15px;
+    }
+
+    h1 {
+      margin-bottom: 5px;
+    }
+
+    #score-board {
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+
+    #mode-label {
+      font-weight: bold;
+      color: #3498db;
+      text-transform: uppercase;
+    }
+
+    /* Menu Selection Styles */
+    .menu-container {
+      margin-bottom: 15px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .menu-btn {
+      background: #34495e;
+      color: white;
+      border: 2px solid #7f8c8d;
+      padding: 8px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .menu-btn.active {
+      background: #3498db;
+      border-color: #fff;
+    }
+
+    .pause-btn {
+      background: #e67e22;
+      border-color: #d35400;
+    }
+    .pause-btn.paused {
+      background: #2ecc71;
+      border-color: #27ae60;
+    }
+
+    .game-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .canvas-container {
+      position: relative;
+      max-width: 100%;
+    }
+
+    canvas {
+      background: #2c3e50;
+      border: 4px solid #34495e;
+      border-radius: 8px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .pause-overlay {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      right: 4px;
+      bottom: 4px;
+      background: rgba(44, 62, 80, 0.8);
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: bold;
+      color: #e67e22;
+      visibility: hidden;
+    }
+
+    /* Advertisement Frame */
+    .ad-banner-space {
+      width: 100%;
+      max-width: 400px;
+      height: 60px;
+      background: #34495e;
+      border: 2px dashed #7f8c8d;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: #bdc3c7;
+    }
+
+    /* Mobile Swipe Zone */
+    .swipe-zone {
+      width: 100%;
+      max-width: 380px;
+      height: 140px; 
+      background: #2c3e50;
+      border: 2px dashed #4f5d73;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 4px 10px rgba(0,0,0,0.4);
+      user-select: none;
+      touch-action: none; 
+    }
+
+    .swipe-text {
+      color: #7f8c8d;
+      font-size: 14px;
+      pointer-events: none;
+    }
+
+    .swipe-arrow-icons {
+      font-size: 22px;
+      color: #3498db;
+      margin-bottom: 5px;
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    /* Owner Configuration Panel Styles */
+    .owner-panel {
+      width: 100%;
+      max-width: 380px;
+      background: #2c3e50;
+      border: 2px solid #e67e22;
+      border-radius: 12px;
+      padding: 15px;
+      margin-top: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      box-sizing: border-box;
+    }
+
+    .owner-title {
+      font-weight: bold;
+      color: #e67e22;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+
+    .owner-input {
+      width: 100px;
+      padding: 8px;
+      border: 1px solid #7f8c8d;
+      border-radius: 4px;
+      background: #1a252f;
+      color: #fff;
+      font-size: 14px;
+      text-align: center;
+      margin-right: 10px;
+    }
+
+    .owner-btn {
+      background: #e67e22;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .owner-btn:hover {
+      background: #d35400;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Classic Snake</h1>
+  
+  <div class="menu-container">
+    <button class="menu-btn active" id="btn-classic" onclick="setMode('classic')">Classic</button>
+    <button class="menu-btn" id="btn-immortal" onclick="setMode('immortal')">Immortal</button>
+    <button class="menu-btn" id="btn-hardcore" onclick="setMode('hardcore')">Hardcore</button>
+    <button class="menu-btn" id="btn-box" onclick="setMode('box')">Box Mode</button>
+    <button class="menu-btn pause-btn" id="pause-toggle-btn" onclick="togglePause()">⏸ Pause</button>
+  </div>
+
+  <div id="score-board">
+    Mode: <span id="mode-label">Classic</span> | Score: <span id="score">0</span>
+  </div>
+
+  <div class="game-container">
+    <div class="canvas-container">
+      <canvas id="gameCanvas" width="400" height="400"></canvas>
+      <div class="pause-overlay" id="pauseOverlay">⏸ GAME PAUSED</div>
+    </div>
+
+    <div class="ad-banner-space">
+      <div id="ad-placeholder">
+        📢 <b>Advertisement Space</b><br>
+        (Ad network script connects here to generate revenue per view)
+      </div>
+    </div>
+
+    <div class="swipe-zone" id="swipePad">
+      <div class="swipe-arrow-icons">▲ ◀ ▼ ▶</div>
+      <div class="swipe-text">Swipe here to control the snake</div>
+    </div>
+
+    <div class="owner-panel" id="secretAdminPanel" style="display: none;">
+      <div class="owner-title">⚙️ Owner Override Panel</div>
+      <label for="customScore" style="font-size: 13px; margin-right: 5px;">Set Current Score:</label>
+      <input type="number" id="customScore" class="owner-input" placeholder="Value">
+      <button class="owner-btn" onclick="applyOwnerScore()">Apply</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreElement = document.getElementById("score");
+    const modeLabel = document.getElementById("mode-label");
+    const pauseOverlay = document.getElementById("pauseOverlay");
+
+    const gridSize = 20;
+    const tileCount = canvas.width / gridSize;
+    const centerCoordinate = Math.floor(tileCount / 2); 
+
+    let snake = [{ x: centerCoordinate, y: centerCoordinate }];
+    let food = { x: 5, y: 5 };
+    
+    // NEW: Array tracking generated obstacle blocks inside Box Mode
+    let boxes = []; 
+
+    let dx = 1;
+    let dy = 0;
+    let score = 0;
+    let gameInterval;
+    
+    let currentMode = 'classic';
+    let gameSpeed = 120; 
+    let isPaused = false;
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const isOwner = urlParams.get('role') === 'admin';
+
+    if (isOwner) {
+      document.getElementById('secretAdminPanel').style.display = 'block';
+    }
+
+    function applyOwnerScore() {
+      const inputVal = document.getElementById('customScore').value;
+      if (inputVal !== "") {
+        score = parseInt(inputVal, 10);
+        scoreElement.innerText = score;
+        
+        const targetLength = Math.floor(score / 10) + 1;
+        while (snake.length < targetLength) {
+          snake.push({ x: snake[snake.length-1].x, y: snake[snake.length-1].y });
+        }
+
+        // Generate corresponding boxes dynamically if in Box Mode
+        if (currentMode === 'box') {
+          boxes = [];
+          for(let i=0; i < Math.floor(score/10); i++) {
+            spawnObstacleBox();
+          }
+        }
+        draw();
+      }
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById('btn-classic').classList.remove('active');
+      document.getElementById('btn-immortal').classList.remove('active');
+      document.getElementById('btn-hardcore').classList.remove('active');
+      document.getElementById('btn-box').classList.remove('active');
+      document.getElementById('btn-' + mode).classList.add('active');
+      
+      if (mode === 'classic') {
+        modeLabel.innerText = "Classic";
+        modeLabel.style.color = "#3498db";
+        gameSpeed = 120;
+      } else if (mode === 'immortal') {
+        modeLabel.innerText = "Immortal";
+        modeLabel.style.color = "#2ecc71";
+        gameSpeed = 120;
+      } else if (mode === 'hardcore') {
+        modeLabel.innerText = "Hardcore";
+        modeLabel.style.color = "#e74c3c";
+        gameSpeed = 60; 
+      } else if (mode === 'box') {
+        modeLabel.innerText = "Box Mode";
+        modeLabel.style.color = "#9b59b6"; // Purple branding color for obstacles
+        gameSpeed = 120;
+      }
+      
+      if (isPaused) togglePause();
+      resetGame();
+    }
+
+    function togglePause() {
+      if (isPaused) {
+        isPaused = false;
+        pauseOverlay.style.visibility = "hidden";
+        document.getElementById('pause-toggle-btn').innerText = "⏸ Pause";
+        document.getElementById('pause-toggle-btn').classList.remove('paused');
+        gameInterval = setInterval(updateGame, gameSpeed);
+      } else {
+        isPaused = true;
+        pauseOverlay.style.visibility = "visible";
+        document.getElementById('pause-toggle-btn').innerText = "▶ Resume";
+        document.getElementById('pause-toggle-btn').classList.add('paused');
+        clearInterval(gameInterval);
+      }
+    }
+
+    function startGame() {
+      resetFood();
+      if (gameInterval) clearInterval(gameInterval);
+      if (!isPaused) {
+        gameInterval = setInterval(updateGame, gameSpeed);
+      }
+    }
+
+    function updateGame() {
+      if (isPaused) return;
+
+      const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+
+      if (currentMode === 'immortal') {
+        if (head.x < 0) head.x = tileCount - 1;
+        if (head.x >= tileCount) head.x = 0;
+        if (head.y < 0) head.y = tileCount - 1;
+        if (head.y >= tileCount) head.y = 0;
+      } else {
+        if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
+          return gameOver();
+        }
+      }
+
+      // NEW: Check collision with spawned obstacle boxes inside Box Mode
+      if (currentMode === 'box') {
+        for (let i = 0; i < boxes.length; i++) {
+          if (head.x === boxes[i].x && head.y === boxes[i].y) {
+            return gameOver();
+          }
+        }
+      }
+
+      for (let i = 0; i < snake.length; i++) {
+        if (snake[i].x === head.x && snake[i].y === head.y) {
+          if (currentMode === 'immortal') {
+            break; 
+          } else {
+            return gameOver();
+          }
+        }
+      }
+
+      snake.unshift(head);
+
+      if (head.x === food.x && head.y === food.y) {
+        score += 10;
+        scoreElement.innerText = score;
+        
+        // NEW: If playing Box Mode, spawn an extra random square block obstacle
+        if (currentMode === 'box') {
+          spawnObstacleBox();
+        }
+        
+        resetFood();
+      } else {
+        snake.pop();
+      }
+
+      draw();
+    }
+
+    // NEW: Logic function generating safe coordinates for random obstacle blocks
+    function spawnObstacleBox() {
+      let boxX, boxY;
+      let validPosition = false;
+
+      while (!validPosition) {
+        boxX = Math.floor(Math.random() * tileCount);
+        boxY = Math.floor(Math.random() * tileCount);
+        validPosition = true;
+
+        // Prevent spawning directly on the food apple
+        if (boxX === food.x && boxY === food.y) validPosition = false;
+
+        // Prevent spawning right over the top of the snake's body segments
+        for (let i = 0; i < snake.length; i++) {
+          if (snake[i].x === boxX && snake[i].y === boxY) validPosition = false;
+        }
+
+        // Prevent spawning directly on top of an already existing box obstacle
+        for (let i = 0; i < boxes.length; i++) {
+          if (boxes[i].x === boxX && boxes[i].y === boxY) validPosition = false;
+        }
+        
+        // Safety buffer zone: don't spawn a block right in front of the moving snake head
+        if (Math.abs(boxX - snake[0].x) <= 1 && Math.abs(boxY - snake[0].y) <= 1) {
+          validPosition = false;
+        }
+      }
+      boxes.push({ x: boxX, y: boxY });
+    }
+
+    function draw() {
+      ctx.fillStyle = "#2c3e50";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      ctx.fillStyle = currentMode === 'hardcore' ? "#e74c3c" : "#2ecc71";
+      snake.forEach(part => {
+        ctx.fillRect(part.x * gridSize, part.y * gridSize, gridSize - 2, gridSize - 2);
+      });
+
+      // NEW: Render the spawned layout boxes if Box Mode is operational
+      if (currentMode === 'box') {
+        ctx.fillStyle = "#7f8c8d"; // Gray industrial obstacle blocks
+        boxes.forEach(box => {
+          ctx.fillRect(box.x * gridSize, box.y * gridSize, gridSize - 2, gridSize - 2);
+          
+          // Draw inner accent cross to make it look like a crate block
+          ctx.strokeStyle = "#34495e";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(box.x * gridSize + 2, box.y * gridSize + 2, gridSize - 6, gridSize - 6);
+        });
+      }
+
+      ctx.fillStyle = "#f1c40f"; 
+      ctx.fillRect(food.x * gridSize, food.y * gridSize, gridSize - 2, gridSize - 2);
+    }
+
+    function resetFood() {
+      food.x = Math.floor(Math.random() * tileCount);
+      food.y = Math.floor(Math.random() * tileCount);
+      
+      for (let i = 0; i < snake.length; i++) {
+        if (snake[i].x === food.x && snake[i].y === food.y) {
+          resetFood();
+          return;
+        }
+      }
+      // NEW: Ensure target food object never drops directly underneath an obstacle crate block
+      if (currentMode === 'box') {
+        for (let i = 0; i < boxes.length; i++) {
+          if (boxes[i].x === food.x && boxes[i].y === food.y) {
+            resetFood();
+            return;
+          }
+        }
+      }
+    }
+
+    function gameOver() {
+      resetGame();
+    }
+
+    function resetGame() {
+      snake = [{ x: centerCoordinate, y: centerCoordinate }];
+      boxes = []; // Clear out all accumulated map boxes instantly
+      dx = 1; dy = 0; score = 0;
+      scoreElement.innerText = score;
+      startGame();
+    }
+
+    function changeDirection(direction) {
+      if (isPaused) return;
+
+      switch (direction) {
+        case "up":    if (dy === 0) { dx = 0; dy = -1; } break;
+        case "down":  if (dy === 0) { dx = 0; dy = 1; } break;
+        case "left":  if (dx === 0) { dx = -1; dy = 0; } break;
+        case "right": if (dx === 0) { dx = 1; dy = 0; } break;
+      }
+    }
+
+    window.addEventListener("keydown", e => {
+      if (e.key === " " || e.code === "Space") {
+        e.preventDefault(); 
+        togglePause();
+        return;
+      }
+      switch (e.key) {
+        case "ArrowUp":    changeDirection('up'); break;
+        case "ArrowDown":  changeDirection('down'); break;
+        case "ArrowLeft":  changeDirection('left'); break;
+        case "ArrowRight": changeDirection('right'); break;
+      }
+    });
+
+    const swipePad = document.getElementById("swipePad");
+    swipePad.addEventListener("touchstart", (e) => {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    swipePad.addEventListener("touchend", (e) => {
+      if (isPaused) return;
+      const touchEndX = e.changedTouches[0].clientX;
+      const touchEndY = e.changedTouches[0].clientY;
+      const diffX = touchEndX - touchStartX;
+      const diffY = touchEndY - touchStartY;
+
+      if (Math.abs(diffX) < 30 && Math.abs(diffY) < 30) return;
+
+      if (Math.abs(diffX) > Math.abs(diffY)) {
+        if (diffX > 0) changeDirection('right');
+        else changeDirection('left');
+      } else {
+        if (diffY > 0) changeDirection('down');
+        else changeDirection('up');
+      }
+    }, { passive: true });
+
+    startGame();
+  </script>
+
+</body>
+</html>
